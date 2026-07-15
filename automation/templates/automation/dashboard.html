@@ -1,0 +1,52 @@
+{% extends "automation/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+  <form class="inline" method="post" action="{% url 'run_schedules' %}">
+    {% csrf_token %}
+    <button type="submit">▶ Run due schedules now</button>
+  </form>
+
+  {% for room in rooms %}
+    <div class="room">
+      <h2>{{ room.name }}</h2>
+      {% for d in room.devices.all %}
+        <div class="device">
+          <div>
+            <strong>{{ d.name }}</strong>
+            <span class="badge">{{ d.get_device_type_display }}</span>
+            {% if d.is_on %}<span class="state-on">● ON</span>{% else %}<span class="state-off">○ OFF</span>{% endif %}
+            {% if d.supports_value %} — {{ d.value }}{{ d.unit }}{% endif %}
+          </div>
+          <div>
+            <form class="inline" method="post" action="{% url 'toggle_device' d.pk %}">
+              {% csrf_token %}
+              <button type="submit">{% if d.is_on %}Turn OFF{% else %}Turn ON{% endif %}</button>
+            </form>
+            {% if d.supports_value %}
+            <form class="inline" method="post" action="{% url 'set_value' d.pk %}">
+              {% csrf_token %}
+              <input type="number" name="value" value="{{ d.value }}" style="width:5rem">
+              <button type="submit">Set</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      {% empty %}
+        <p>No devices in this room.</p>
+      {% endfor %}
+    </div>
+  {% empty %}
+    <p>No rooms yet. Add some in the <a href="/admin/">admin</a> or run <code>seed_demo</code>.</p>
+  {% endfor %}
+
+  <h2>Automation Schedules</h2>
+  <ul>
+    {% for s in schedules %}
+      <li>{{ s }}{% if not s.enabled %} <span class="badge">disabled</span>{% endif %}</li>
+    {% empty %}
+      <li>No schedules configured.</li>
+    {% endfor %}
+  </ul>
+
+{% endblock %}
